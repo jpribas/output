@@ -307,6 +307,7 @@ const sortedW=()=>DB.workouts.slice().sort((a,b)=>b.start-a.start);
 /* imagens: free-exercise-db (domínio público) — mapeia os nomes PT/EN para uma imagem */
 const IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
 const EXMAP=[
+ [/(abertura.*invertid|posterior|reverse fl|rear delt).*m[aá]quina|reverse machine|peck? deck invertido/,"Reverse_Machine_Flyes","Ombro post."],
  [/abertura.*invertid|posterior|reverse fl|rear delt/,"Reverse_Flyes","Ombro post."],
  [/supino inclinado|incline.*(press|bench)/,"Incline_Dumbbell_Press","Peito"],
  [/supino sentado|press de peito|chest press|supino.*m[aá]quina/,"Leverage_Chest_Press","Peito"],
@@ -316,9 +317,11 @@ const EXMAP=[
  [/crossover/,"Cable_Crossover","Peito"],
  [/pullover/,"Straight-Arm_Pulldown","Costas"],
  [/pull-?up|eleva[cç][oõ]es \(pull/,"Pullups","Costas"],
+ [/(puxada|pulldown).*(neutra|tri[aâ]ngulo|\bv\b|v-bar)/,"V-Bar_Pulldown","Costas"],
+ [/(puxada|pulldown).*(fechada|supinada|underhand)/,"Underhand_Cable_Pulldowns","Costas"],
  [/puxada|pulldown|lat pull/,"Wide-Grip_Lat_Pulldown","Costas"],
  [/iso-?lateral|iso row/,"Leverage_Iso_Row","Costas"],
- [/remada unilateral|one-arm.*row/,"One-Arm_Dumbbell_Row","Costas"],
+ [/remada unilateral|one-arm.*row|^remada \(halteres\)/,"One-Arm_Dumbbell_Row","Costas"],
  [/remada t\b|t-bar/,"Lying_T-Bar_Row","Costas"],
  [/remada.*(barra|barbell)|remada curvada|bent over.*barbell/,"Bent_Over_Barbell_Row","Costas"],
  [/remada.*(halter|dumbbell)/,"Bent_Over_Two-Dumbbell_Row","Costas"],
@@ -339,6 +342,7 @@ const EXMAP=[
  [/rosca.*(cabo|polia)|curl.*(cabo|cable)|cable curl/,"Standing_Biceps_Cable_Curl","Bíceps"],
  [/rosca|curl b[ií]ceps|bicep/,"Dumbbell_Bicep_Curl","Bíceps"],
  [/tr[ií]ceps.*corda|rope/,"Triceps_Pushdown_-_Rope_Attachment","Tríceps"],
+ [/tr[ií]ceps.*(barra v|v-bar)/,"Triceps_Pushdown_-_V-Bar_Attachment","Tríceps"],
  [/extens[aã]o de tr[ií]ceps acima|overhead.*tricep|tr[ií]ceps franc/,"Cable_Rope_Overhead_Triceps_Extension","Tríceps"],
  [/tr[ií]ceps testa|skull|lying tricep/,"Lying_Triceps_Press","Tríceps"],
  [/tr[ií]ceps|pushdown/,"Triceps_Pushdown","Tríceps"],
