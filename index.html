@@ -260,7 +260,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <input type="file" id="impRIn" accept=".json,application/json" hidden>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="small" id="impMsg"></p>
-  <p class="note">Output · versão 14 · 02/12/2026</p>
+  <p class="note">Output · versão 16 · 02/12/2026</p>
 </section>
 </div>
 
@@ -312,7 +312,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <h2 id="geT">Pesos do ginásio</h2>
   <label for="geDb">Halteres que existem (kg de cada halter, separados por espaços)</label>
   <textarea id="geDb" inputmode="decimal"></textarea>
-  <p class="small">Nos exercícios com halteres a app só sugere estes pesos (a soma dos dois, ou um só na remada e nos exercícios alternados/unilaterais). Nas máquinas e cabos, escolhe quanto sobe cada exercício em <b>Rotinas</b> → "Sobe".</p>
+  <p class="small">Nos exercícios com halteres a app só sugere estes pesos (a soma dos dois, ou um só na remada e nos exercícios alternados/unilaterais). Nas máquinas e cabos (placas de 5 kg + sacos de 1 a 4 kg) a subida automática é: +1 kg abaixo de 20 kg, +2 kg entre 20 e 50 kg, +5 kg a partir de 50 kg. Para mudar num exercício: <b>Rotinas</b> → "Sobe".</p>
   <div class="acts"><button class="btn" id="geX">Cancelar</button><button class="btn pri" id="geOk">Guardar</button></div>
 </div></div>
 <!-- fotos de progresso -->
@@ -470,7 +470,9 @@ const DEFDB=[1,2,2.5,4,5,6,7.5,8,10,12,12.5,14,15,17.5,20,22.5,25,27.5,30,32.5,3
 const isDB=n=>/halter/i.test(n),uniDB=n=>/^remada \(halteres\)|unilateral|alternad|martelo/i.test(n);
 function nextW(name,kg,inc){ // próximo peso que existe mesmo
   if(isDB(name)){const f=uniDB(name)?1:2,l=((DB.gear&&DB.gear.db&&DB.gear.db.length)?DB.gear.db:DEFDB).slice().sort((a,b)=>a-b),n=l.find(d=>d*f>kg+0.01);return n?r1(n*f):r1(kg+2.5*f)}
-  return r1(kg+(inc||(kg<10?1:kg<20?2.5:5)))}
+  if(inc===-2){const c=[];for(let k=0;k<=60;k++)c.push(5*k,5*k+2);const n=c.filter(x=>x>kg+0.01).sort((a,b)=>a-b)[0];return n||r1(kg+5)} // 5, 7, 10, 12, 15…
+  return r1(kg+(inc>0?inc:autoInc(kg)))}
+function autoInc(kg){return kg<20?1:kg<50?2:5} // máquinas: placas de 5 kg + sacos de 1 a 4 kg → subidas pequenas nos pesos leves
 function goalsOf(e,prev){
   const lo=e.lo||8,hi=e.hi||12;prev=prev||[];
   const work=prev.filter(s=>!s.warm&&!s.drop&&s.reps>0);
@@ -605,7 +607,8 @@ function liveGoals(e,G){ // a meio do treino: se uma série correu acima do obje
     if(last&&g&&last.kg>=g.kg&&last.reps-1>g.reps)return {...g,kg:last.kg,reps:Math.min((e.hi||12)+3,last.reps-1)};return g})}
 function alignPrev(e,prev){const pw=(prev||[]).filter(s=>s.warm||s.drop),pn=(prev||[]).filter(s=>!s.warm&&!s.drop);return e.sets.map(s=>(s.warm||s.drop?pw:pn).shift())}
 function roundW(name,kg,inc){if(isDB(name)){const f=uniDB(name)?1:2,l=((DB.gear&&DB.gear.db&&DB.gear.db.length)?DB.gear.db:DEFDB).map(d=>d*f).filter(x=>x<=kg+0.01);return l.length?r1(Math.max(...l)):r1(kg)}
-  const st=inc||2.5;return r1(Math.max(st,Math.round(kg/st)*st))}
+  if(inc===-2){const c=[];for(let k=1;k<=60;k++)c.push(5*k,5*k+2);const l=c.filter(x=>x<=kg+0.01);return l.length?Math.max(...l):5}
+  const st=inc>0?inc:autoInc(kg);return r1(Math.max(st,Math.round(kg/st)*st))}
 function autoWarm(e){ // 2 séries de aquecimento no 1.º exercício pesado: ~50% × 10 e ~75% × 5
   const prev=lastSets(e.name)||[];if(!prev.length)return;const g=goalsOf(e,prev).find((x,i)=>x&&!e.sets[i].warm&&!e.sets[i].drop);if(!g||!(g.kg>=15))return;
   e.sets=e.sets.filter(s=>!s.warm);
@@ -817,7 +820,7 @@ function briefHTML(){
   return `<div class="brief"><div class="bh"><b>Antes de começar</b><button class="x" data-brief="0" aria-label="Fechar resumo">✕</button></div>${mus?`<p class="small" style="margin:0 0 4px">${mus}</p>`:""}${li.map(x=>`<p class="bl">${esc(x)}</p>`).join("")}</div>`}
 
 /* ================= rotinas ================= */
-let R=null;const INCS=[0,1,1.25,2.5,5,10],RANGES=[[6,10],[8,12],[10,12],[10,15],[12,15],[15,20]];
+let R=null;const INCS=[0,1,2,2.5,5,10,-2],RANGES=[[6,10],[8,12],[10,12],[10,15],[12,15],[15,20]];
 function renderRoutines(){
   $("rlist").innerHTML=DB.routines.length?DB.routines.map(r=>`<button class="row" data-r="${esc(r.id)}"><span class="grow">${esc(r.name)}<small>${r.items.map(i=>esc(i.name)).join(" · ")||"sem exercícios"}</small></span><span class="go">›</span></button>`).join("")
     :`<p class="empty">Sem rotinas. Cria a primeira (ex.: Upper A) ou importa do Hevy em Mais.</p>`}
@@ -830,7 +833,7 @@ function renderRout(){
     <div class="ctl">
       <div class="step"><span class="lbl">Séries</span><button data-s="${i}:-1" aria-label="Menos séries">−</button><span>${it.sets}</span><button data-s="${i}:1" aria-label="Mais séries">+</button></div>
       <div class="step"><span class="lbl">Reps</span><button data-g="${i}:-1" aria-label="Gama de reps mais baixa">−</button><span>${it.lo||8}–${it.hi||12}</span><button data-g="${i}:1" aria-label="Gama de reps mais alta">+</button></div>
-      <div class="step"><span class="lbl">Sobe</span>${isDB(it.name)?`<span style="min-width:132px;text-align:left;color:var(--mute)">halter seguinte</span>`:`<button data-i="${i}:-1" aria-label="Incremento menor">−</button><span>${it.inc?nf(it.inc)+" kg":"auto"}</span><button data-i="${i}:1" aria-label="Incremento maior">+</button>`}</div>
+      <div class="step"><span class="lbl">Sobe</span>${isDB(it.name)?`<span style="min-width:132px;text-align:left;color:var(--mute)">halter seguinte</span>`:`<button data-i="${i}:-1" aria-label="Incremento menor">−</button><span>${it.inc===-2?"5 + saco 2":it.inc?nf(it.inc)+" kg":"auto"}</span><button data-i="${i}:1" aria-label="Incremento maior">+</button>`}</div>
       <div class="step"><span class="lbl">Descanso</span><button data-t="${i}:-15" aria-label="Menos descanso">−</button><span>${dur(it.rest)}</span><button data-t="${i}:15" aria-label="Mais descanso">+</button></div>
       <div class="step"><button data-u="${i}" aria-label="Subir">↑</button><button data-x="${i}" aria-label="Remover">✕</button></div>
     </div></div>`).join("")
