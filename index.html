@@ -260,7 +260,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <input type="file" id="impRIn" accept=".json,application/json" hidden>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="small" id="impMsg"></p>
-  <p class="note">Output · versão 13 · 02/12/2026</p>
+  <p class="note">Output · versão 17 · 03/12/2026</p>
 </section>
 </div>
 
@@ -312,7 +312,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <h2 id="geT">Pesos do ginásio</h2>
   <label for="geDb">Halteres que existem (kg de cada halter, separados por espaços)</label>
   <textarea id="geDb" inputmode="decimal"></textarea>
-  <p class="small">Nos exercícios com halteres a app só sugere estes pesos (a soma dos dois, ou um só na remada e nos exercícios alternados/unilaterais). Nas máquinas e cabos, escolhe quanto sobe cada exercício em <b>Rotinas</b> → "Sobe".</p>
+  <p class="small">Nos exercícios com halteres a app só sugere estes pesos (a soma dos dois, ou um só na remada e nos exercícios alternados/unilaterais). Nas máquinas e cabos (placas de 5 kg + sacos de 1 a 4 kg) a subida automática é: +1 kg abaixo de 20 kg, +2 kg entre 20 e 50 kg, +5 kg a partir de 50 kg. Para mudar num exercício: <b>Rotinas</b> → "Sobe".</p>
   <div class="acts"><button class="btn" id="geX">Cancelar</button><button class="btn pri" id="geOk">Guardar</button></div>
 </div></div>
 <!-- fotos de progresso -->
@@ -470,7 +470,9 @@ const DEFDB=[1,2,2.5,4,5,6,7.5,8,10,12,12.5,14,15,17.5,20,22.5,25,27.5,30,32.5,3
 const isDB=n=>/halter/i.test(n),uniDB=n=>/^remada \(halteres\)|unilateral|alternad|martelo/i.test(n);
 function nextW(name,kg,inc){ // próximo peso que existe mesmo
   if(isDB(name)){const f=uniDB(name)?1:2,l=((DB.gear&&DB.gear.db&&DB.gear.db.length)?DB.gear.db:DEFDB).slice().sort((a,b)=>a-b),n=l.find(d=>d*f>kg+0.01);return n?r1(n*f):r1(kg+2.5*f)}
-  return r1(kg+(inc||(kg<10?1:kg<20?2.5:5)))}
+  if(inc===-2){const c=[];for(let k=0;k<=60;k++)c.push(5*k,5*k+2);const n=c.filter(x=>x>kg+0.01).sort((a,b)=>a-b)[0];return n||r1(kg+5)} // 5, 7, 10, 12, 15…
+  return r1(kg+(inc>0?inc:autoInc(kg)))}
+function autoInc(kg){return kg<20?1:kg<50?2:5} // máquinas: placas de 5 kg + sacos de 1 a 4 kg → subidas pequenas nos pesos leves
 function goalsOf(e,prev){
   const lo=e.lo||8,hi=e.hi||12;prev=prev||[];
   const work=prev.filter(s=>!s.warm&&!s.drop&&s.reps>0);
@@ -599,9 +601,18 @@ async function wakeOn(){try{if("wakeLock" in navigator&&!WL){WL=await navigator.
 function wakeOff(){try{WL&&WL.release()}catch(e){}WL=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&$("work").classList.contains("on"))wakeOn()});
 /* "Anterior" alinhado: aquecimentos com aquecimentos, séries de trabalho com séries de trabalho */
+function liveGoals(e,G){ // a meio do treino: se uma série correu acima do objetivo, as seguintes ajustam (−1 rep pela fadiga)
+  let last=null,lw=null;return e.sets.map((s,i)=>{const g=G[i];
+    if(s.warm){if(s.done){const k=num(s.kg)||0;if(k)lw=k;return g} // aquecimento seguinte nunca abaixo do que já fizeste
+      if(lw&&g&&g.kg<=lw){const nk=nextW(e.name,lw,e.inc),wt=G.find((x,j)=>x&&!e.sets[j].warm&&!e.sets[j].drop);return {...g,kg:wt&&nk>=wt.kg?lw:nk}}return g}
+    if(s.drop){if(!last)return g; // drop set: ~50% da última série de trabalho, até à falha
+      const kg=roundW(e.name,last.kg*0.5,e.inc);return {kg,reps:g&&g.kg===kg?g.reps+1:(g&&g.reps)||10,drop:true}}
+    if(s.done){const r=num(s.reps)||0,k=num(s.kg)||0;if(r)last={kg:k,reps:r};return g}
+    if(last&&g&&last.kg>=g.kg&&last.reps-1>g.reps)return {...g,kg:last.kg,reps:Math.min((e.hi||12)+3,last.reps-1)};return g})}
 function alignPrev(e,prev){const pw=(prev||[]).filter(s=>s.warm||s.drop),pn=(prev||[]).filter(s=>!s.warm&&!s.drop);return e.sets.map(s=>(s.warm||s.drop?pw:pn).shift())}
 function roundW(name,kg,inc){if(isDB(name)){const f=uniDB(name)?1:2,l=((DB.gear&&DB.gear.db&&DB.gear.db.length)?DB.gear.db:DEFDB).map(d=>d*f).filter(x=>x<=kg+0.01);return l.length?r1(Math.max(...l)):r1(kg)}
-  const st=inc||2.5;return r1(Math.max(st,Math.round(kg/st)*st))}
+  if(inc===-2){const c=[];for(let k=1;k<=60;k++)c.push(5*k,5*k+2);const l=c.filter(x=>x<=kg+0.01);return l.length?Math.max(...l):5}
+  const st=inc>0?inc:autoInc(kg);return r1(Math.max(st,Math.round(kg/st)*st))}
 function autoWarm(e){ // 2 séries de aquecimento no 1.º exercício pesado: ~50% × 10 e ~75% × 5
   const prev=lastSets(e.name)||[];if(!prev.length)return;const g=goalsOf(e,prev).find((x,i)=>x&&!e.sets[i].warm&&!e.sets[i].drop);if(!g||!(g.kg>=15))return;
   e.sets=e.sets.filter(s=>!s.warm);
@@ -631,19 +642,19 @@ function renderWork(){
   $("wProg").style.width=(tot?dn/tot*100:0)+"%";$("wCount").textContent=`${dn}/${tot} séries`;
   let nextFound=false;
   $("wEx").innerHTML=(W.ex.length&&!W.nb&&!W.ex.some(e=>e.sets.some(s=>s.done))?briefHTML():"")+(W.ex.length?W.ex.map((e,ei)=>{
-    const prev=lastSets(e.name,W.start)||[],G=goalsOf(e,prev),AP=alignPrev(e,prev),fin=e.sets.length&&e.sets.every(s=>s.done)&&!e.open;
+    const prev=lastSets(e.name,W.start)||[],G=liveGoals(e,goalsOf(e,prev)),AP=alignPrev(e,prev),LW=e.sets.reduce((m,x,j)=>!x.warm&&!x.drop?j:m,-1),fin=e.sets.length&&e.sets.every(s=>s.done)&&!e.open;
     return `<div class="ex ${fin?"fin":""}"><div class="exh">${thumb(e.name)}<div class="ttl2" data-tog="${ei}"><h3>${esc(e.name)}</h3>${musTag(e.name)} <span class="small" style="margin:0">⏱ ${dur(e.rest)} · ${e.lo||8}–${e.hi||12} reps</span></div>
       ${ei<W.ex.length-1?`<button class="mini" data-ss="${ei}" aria-label="Supersérie com o seguinte" style="${e.ss?"color:var(--acc)":""}">⛓</button>`:""}<button class="mini" data-setup="${ei}" aria-label="Afinações da máquina">⚙</button><button class="mini" data-up="${ei}" aria-label="Subir">↑</button><button class="mini" data-rm="${ei}" aria-label="Remover exercício">✕</button></div>
       ${e.ss&&W.ex[ei+1]?`<p class="exnote ssn">⛓ Supersérie com <b>${esc(W.ex[ei+1].name)}</b>: faz uma série de cada, sem descanso entre elas.</p>`:""}<div class="exbody">${(DB.setup||{})[e.name]?`<p class="exnote setup">⚙ ${esc(DB.setup[e.name])}</p>`:""}${e.note?`<p class="exnote">📝 ${esc(e.note)}</p>`:""}${prev.length?"":`<p class="exnote">1.ª vez: escolhe um peso que dê ~${e.lo||8}–${e.hi||12} reps deixando 1–2 em reserva.</p>`}
       <table class="sets"><thead><tr><th>Série</th><th>Anterior</th><th>kg</th><th>Reps</th><th>RPE</th><th></th></tr></thead><tbody>`+
       e.sets.map((s,si)=>{const p=AP[si],g=G[si],isNext=!s.done&&!nextFound;if(isNext)nextFound=true;
-        return `<tr class="${s.done?"done":""} ${s.pr&&s.done?"rec":""} ${s.warm?"warm":""} ${s.drop?"drop":""} ${isNext?"next":""}"><td><button class="mini" data-warm="${ei}:${si}" title="Toca: normal → aquecimento (A) → drop set (D)" style="border:0;background:none;font:inherit;color:inherit;min-height:40px">${s.warm?"A":s.drop?"D":e.sets.slice(0,si+1).filter(x=>!x.warm&&!x.drop).length}</button></td>
+        return `<tr class="${s.done?"done":""} ${s.pr&&s.done?"rec":""} ${s.warm?"warm":""} ${s.drop?"drop":""} ${isNext?"next":""}"><td><button class="mini" data-warm="${ei}:${si}" title="Toca: normal → aquecimento (A) → drop set (D) → remover" style="border:0;background:none;font:inherit;color:inherit;min-height:40px">${s.warm?"A":s.drop?"D":e.sets.slice(0,si+1).filter(x=>!x.warm&&!x.drop).length}</button></td>
           <td class="prev">${p?`${nf(p.kg||0)}×${p.reps||0}${p.rpe?` @${nf(p.rpe)}`:""}`:"—"}</td>
-          <td class="w"><input class="${g&&!s.warm&&!s.drop?"goal":""}" inputmode="decimal" data-f="kg" data-i="${ei}:${si}" value="${s.kg}" placeholder="${g&&g.kg?nf(g.kg):"kg"}" aria-label="kg série ${si+1}"></td>
-          <td class="r"><input class="${g&&!s.warm&&!s.drop?"goal":""}" inputmode="numeric" data-f="reps" data-i="${ei}:${si}" value="${s.reps}" placeholder="${g&&g.reps?g.reps:"reps"}" aria-label="reps série ${si+1}"></td>
-          <td class="e"><input inputmode="decimal" data-f="rpe" data-i="${ei}:${si}" value="${s.rpe}" placeholder="${p&&p.rpe?nf(p.rpe):"–"}" aria-label="RPE série ${si+1}"></td>
+          <td class="w"><input class="${g&&!s.warm?"goal":""}" inputmode="decimal" data-f="kg" data-i="${ei}:${si}" value="${s.kg}" placeholder="${g&&g.kg?nf(g.kg):"kg"}" aria-label="kg série ${si+1}"></td>
+          <td class="r"><input class="${g&&!s.warm?"goal":""}" inputmode="numeric" data-f="reps" data-i="${ei}:${si}" value="${s.reps}" placeholder="${g&&g.reps?g.reps:"reps"}" aria-label="reps série ${si+1}"></td>
+          <td class="e"><input inputmode="decimal" data-f="rpe" data-i="${ei}:${si}" value="${s.rpe}" placeholder="${s.warm?"6":s.drop?"10":si===LW?"10":"9"}" aria-label="PSE alvo série ${si+1}"></td>
           <td><button class="chk" data-chk="${ei}:${si}" aria-label="Série feita">${s.pr&&s.done?"🏆":"✓"}</button></td></tr>`}).join("")+
-      `</tbody></table>${prev.length&&ei===W.ex.findIndex(x=>lastSets(x.name).length)?`<p class="legend">Em <b>azul</b>: objetivo de hoje — mesmo peso em todas as séries, +1 rep; quando todas chegarem às ${e.hi||12}, sobe para o peso seguinte que existe e volta às ${e.lo||8}. Toca ✓ vazio para registar o objetivo.</p>`:""}
+      `</tbody></table>${prev.length&&ei===W.ex.findIndex(x=>lastSets(x.name).length)?`<p class="legend">Em <b>azul</b>: objetivo de hoje — mesmo peso em todas as séries, +1 rep; quando todas chegarem às ${e.hi||12}, sobe para o peso seguinte que existe e volta às ${e.lo||8}. PSE alvo: aquecimento ~6, séries de trabalho 9 (1 rep em reserva), última até à falha (10). Toca ✓ vazio para registar o objetivo.</p>`:""}
       <button class="addset" data-add="${ei}">+ Série</button></div></div>`}).join("")
     :`<p class="empty">Treino vazio. Adiciona um exercício.</p>`);
 }
@@ -660,7 +671,7 @@ $("wEx").addEventListener("click",e=>{
   const c=e.target.closest("[data-chk]");
   if(c){const [a,b]=c.dataset.chk.split(":").map(Number),s=W.ex[a].sets[b],tr=c.closest("tr");
     if(!s.done){ // vazio → usa os valores de "Anterior" (como no Hevy)
-      const g=goalsOf(W.ex[a],lastSets(W.ex[a].name,W.start))[b];
+      const g=liveGoals(W.ex[a],goalsOf(W.ex[a],lastSets(W.ex[a].name,W.start)))[b];
       if(s.kg===""&&g)s.kg=g.kg||0;if(s.reps===""&&g)s.reps=g.reps||0;
       if(s.reps===""){tr.querySelector('[data-f="reps"]').focus();return}
       s.done=true;if(!s.warm){checkPR(W.ex[a],s);if(W.ex[a].ss&&W.ex[a+1])toast("⛓ Agora: "+W.ex[a+1].name);else startRest(W.ex[a].rest,W.ex[a].name)}
@@ -669,7 +680,7 @@ $("wEx").addEventListener("click",e=>{
   const tg=e.target.closest("[data-tog]");if(tg){const ex=W.ex[+tg.dataset.tog];if(ex.sets.every(s=>s.done)){ex.open=!ex.open;saveW();renderWork()}return}
   const vw=e.target.closest("[data-view]");if(vw){viewEx(vw.dataset.view);return}
   const ad=e.target.closest("[data-add]");if(ad){const ex=W.ex[+ad.dataset.add],l=ex.sets[ex.sets.length-1]||{};ex.sets.push({kg:l.kg||"",reps:"",rpe:"",done:false,warm:false});saveW();renderWork();return}
-  const wm=e.target.closest("[data-warm]");if(wm){const [a,b]=wm.dataset.warm.split(":").map(Number),s=W.ex[a].sets[b];if(!s.warm&&!s.drop)s.warm=true;else if(s.warm){s.warm=false;s.drop=true}else s.drop=false;saveW();renderWork();return}
+  const wm=e.target.closest("[data-warm]");if(wm){const [a,b]=wm.dataset.warm.split(":").map(Number),s=W.ex[a].sets[b];if(!s.warm&&!s.drop)s.warm=true;else if(s.warm){s.warm=false;s.drop=true}else if(!s.done&&W.ex[a].sets.length>1){W.ex[a].sets.splice(b,1);saveW();renderWork();toast("Série removida");return}else s.drop=false;saveW();renderWork();return} // normal → A → D → remover (só séries por fazer)
   const rm=e.target.closest("[data-rm]");if(rm){W.ex.splice(+rm.dataset.rm,1);saveW();renderWork();return}
   const up=e.target.closest("[data-up]");if(up){const i=+up.dataset.up;if(i>0){[W.ex[i-1],W.ex[i]]=[W.ex[i],W.ex[i-1]];saveW();renderWork()}}
 });
@@ -813,7 +824,7 @@ function briefHTML(){
   return `<div class="brief"><div class="bh"><b>Antes de começar</b><button class="x" data-brief="0" aria-label="Fechar resumo">✕</button></div>${mus?`<p class="small" style="margin:0 0 4px">${mus}</p>`:""}${li.map(x=>`<p class="bl">${esc(x)}</p>`).join("")}</div>`}
 
 /* ================= rotinas ================= */
-let R=null;const INCS=[0,1,1.25,2.5,5,10],RANGES=[[6,10],[8,12],[10,12],[10,15],[12,15],[15,20]];
+let R=null;const INCS=[0,1,2,2.5,5,10,-2],RANGES=[[6,10],[8,12],[10,12],[10,15],[12,15],[15,20]];
 function renderRoutines(){
   $("rlist").innerHTML=DB.routines.length?DB.routines.map(r=>`<button class="row" data-r="${esc(r.id)}"><span class="grow">${esc(r.name)}<small>${r.items.map(i=>esc(i.name)).join(" · ")||"sem exercícios"}</small></span><span class="go">›</span></button>`).join("")
     :`<p class="empty">Sem rotinas. Cria a primeira (ex.: Upper A) ou importa do Hevy em Mais.</p>`}
@@ -826,7 +837,7 @@ function renderRout(){
     <div class="ctl">
       <div class="step"><span class="lbl">Séries</span><button data-s="${i}:-1" aria-label="Menos séries">−</button><span>${it.sets}</span><button data-s="${i}:1" aria-label="Mais séries">+</button></div>
       <div class="step"><span class="lbl">Reps</span><button data-g="${i}:-1" aria-label="Gama de reps mais baixa">−</button><span>${it.lo||8}–${it.hi||12}</span><button data-g="${i}:1" aria-label="Gama de reps mais alta">+</button></div>
-      <div class="step"><span class="lbl">Sobe</span>${isDB(it.name)?`<span style="min-width:132px;text-align:left;color:var(--mute)">halter seguinte</span>`:`<button data-i="${i}:-1" aria-label="Incremento menor">−</button><span>${it.inc?nf(it.inc)+" kg":"auto"}</span><button data-i="${i}:1" aria-label="Incremento maior">+</button>`}</div>
+      <div class="step"><span class="lbl">Sobe</span>${isDB(it.name)?`<span style="min-width:132px;text-align:left;color:var(--mute)">halter seguinte</span>`:`<button data-i="${i}:-1" aria-label="Incremento menor">−</button><span>${it.inc===-2?"5 + saco 2":it.inc?nf(it.inc)+" kg":"auto"}</span><button data-i="${i}:1" aria-label="Incremento maior">+</button>`}</div>
       <div class="step"><span class="lbl">Descanso</span><button data-t="${i}:-15" aria-label="Menos descanso">−</button><span>${dur(it.rest)}</span><button data-t="${i}:15" aria-label="Mais descanso">+</button></div>
       <div class="step"><button data-u="${i}" aria-label="Subir">↑</button><button data-x="${i}" aria-label="Remover">✕</button></div>
     </div></div>`).join("")
@@ -1189,7 +1200,10 @@ if(connected()){
   else document.addEventListener("pointerdown",function once(e){if(e.target.closest("#cloud"))return;document.removeEventListener("pointerdown",once,true);syncNow(false)},true);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&token&&Date.now()<tokenExp-60000)syncNow(false)});
 }
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});
+  // versão nova publicada → recarrega sozinho (os dados estão guardados no aparelho)
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})})}
 }
 </script>
 </body>
