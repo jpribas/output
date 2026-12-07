@@ -398,7 +398,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <input type="file" id="impRIn" accept=".json,application/json" hidden>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="small" id="impMsg"></p>
-  <p class="note">Output · versão 24 · 07/12/2026</p>
+  <p class="note">Output · versão 25 · 07/12/2026</p>
 </section>
 </div>
 
@@ -1138,7 +1138,9 @@ async function gModels(){try{const l=JSON.parse(localStorage.getItem("cal:gmodel
   const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(n=>/flash/.test(n)&&!/(image|tts|live|audio|embed|exp|preview|thinking|8b|native)/.test(n)&&!/-\d{3}$/.test(n));
   ok.sort((a,b)=>ver(b)-ver(a)||(/lite/.test(a)?1:0)-(/lite/.test(b)?1:0));if(!ok.length)throw new Error("Nenhum modelo disponível nesta chave.");localStorage.setItem("cal:gmodels",JSON.stringify(ok));return ok}
 function coachData(){const now=Date.now(),a=now-42*DAY,S=calS(),L=[];
-  L.push(`Data de hoje: ${new Date().toLocaleDateString("pt-PT")}. Objetivo: ganhar massa muscular e peso (é magro). Treina ginásio 4x/semana (Upper/Lower) e natação 2x/semana.`);
+  const ps=DB.planStart||now,wk=Math.max(1,(now-ps)/(7*DAY)),sinceP=DB.workouts.filter(w=>!w.swim&&(w.ex||[]).length&&w.start>=ps).length;
+  L.push(`Data de hoje: ${new Date().toLocaleDateString("pt-PT")}. Objetivo: ganhar massa muscular e peso (é magro). Plano: ginásio 4x/semana (Upper/Lower). A natação é um extra opcional, não conta como falha.`);
+  L.push(`Desde o início do plano atual (${new Date(ps).toLocaleDateString("pt-PT")}, há ${Math.round((now-ps)/DAY)} dias) fez ${sinceP} treinos de ginásio (esperado ≈ ${Math.round(wk*4)}). Antes disso treinava sem este plano: avalia a frequência só a partir desta data.`);
   L.push(`Plano atual (desde ${new Date(DB.planStart||now).toLocaleDateString("pt-PT")}): `+DB.routines.map(r=>`${r.name}: `+r.items.map(i=>`${i.name} ${i.sets}x${i.lo||8}-${i.hi||12}`).join("; ")).join(" | "));
   const gym=DB.workouts.filter(w=>!w.swim&&(w.ex||[]).length&&w.start>=a).sort((x,y)=>x.start-y.start);
   L.push(`Treinos de ginásio nas últimas 6 semanas: ${gym.length}. Natação: ${DB.workouts.filter(w=>w.swim&&w.start>=a).length}.`);
@@ -1147,6 +1149,9 @@ function coachData(){const now=Date.now(),a=now-42*DAY,S=calS(),L=[];
   for(const n of names){const rows=gym.filter(w=>w.ex.some(e=>e.name===n)).map(w=>{const e=w.ex.find(x=>x.name===n);return new Date(w.start).toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"})+": "+e.sets.filter(s=>s.done!==false&&!s.warm).map(s=>`${s.kg}×${s.reps}${s.rpe?"@"+s.rpe:""}`).join(", ")});L.push(`- ${n}: `+rows.join(" | "))}
   const ws=(S.weights||[]).filter(x=>new Date(x.d).getTime()>=a);if(ws.length)L.push("Peso corporal: "+ws.map(x=>`${x.d.slice(5)} ${x.kg}kg`).join(", "));
   const d=[];for(let i=1;i<=14;i++){const v=calDay(now-i*DAY);if(v)d.push(v)}
+  // cargas da próxima sessão, já calculadas pela app (dupla progressão)
+  const nx=[];for(const r of DB.routines)for(const it of r.items){const prev=lastSets(it.name)||[];if(!prev.length)continue;const g=goalsOf({name:it.name,lo:it.lo,hi:it.hi,inc:it.inc,sets:prev.map(()=>({}))},prev).find((x,i)=>x&&!prev[i].warm&&!prev[i].drop);if(g)nx.push(`${it.name}: ${nf(g.kg)} kg × ${g.reps}+ (gama ${it.lo||8}-${it.hi||12})`)}
+  if(nx.length)L.push("Cargas da PRÓXIMA sessão, já calculadas pela app com dupla progressão (só sobe o peso quando todas as séries chegam ao topo da gama; halteres e máquinas só têm os pesos que existem no ginásio): "+[...new Set(nx)].join("; "));
   if(d.length)L.push(`Comida (Intake, últimos ${d.length} dias registados): média ${Math.round(d.reduce((s,x)=>s+x.k,0)/d.length)} kcal, ${Math.round(d.reduce((s,x)=>s+x.p,0)/d.length)} g proteína, ${Math.round(d.reduce((s,x)=>s+x.c,0)/d.length)} g hidratos. Metas: ${S.kcal||"?"} kcal, ${S.p||"?"} g proteína, ${S.c||"?"} g hidratos.`);
   return L.join("\n")}
 $("coachBtn").onclick=()=>{$("ovCoach").classList.add("on");const c=L.get("coach");$("coOut").innerHTML=c?coachHTML(c.txt)+`<p class="small">Análise de ${dfmt(c.t,{day:"numeric",month:"long"})}</p>`:"";
@@ -1160,6 +1165,7 @@ $("coGo").onclick=async()=>{if(!GKEY()){$("coOut").innerHTML=`<p class="small">S
 ## O que está a travar
 ## O que mudar nas próximas 2 semanas (ações concretas: exercícios, pesos, séries, comida)
 Usa os números dos dados. Não inventes dados que não estão aqui.
+Regras: (1) NÃO proponhas cargas diferentes das "Cargas da PRÓXIMA sessão" — a app já as calcula; podes comentá-las, explicar ou sugerir técnica/séries, mas os pesos são esses. (2) Avalia a frequência só desde o início do plano atual; a natação é opcional. (3) O atleta já tem dificuldade em chegar às calorias: em vez de subir metas, sugere formas fáceis de comer mais (alimentos calóricos, líquidos, refeições extra). (4) Não mandes cortar drop sets nem séries que a app já marcou como opcionais.
 
 DADOS:
 ${coachData()}`;
