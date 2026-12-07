@@ -148,6 +148,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .cmp{font-size:14px;margin:4px 0}.cmp .up{color:var(--ok);font-weight:700}.cmp .dn{color:var(--bad);font-weight:700}
 @media(max-width:380px){.sets .prev{width:60px;font-size:12px}.sets .w input{max-width:64px}}
 .brief{background:color-mix(in srgb,var(--acc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:18px;padding:12px 14px;margin-top:12px}
+.brief .bacts{display:flex;align-items:center;gap:10px;margin-top:8px}.brief .bacts .btn{min-height:40px;padding:0 14px}
 .brief .bh{display:flex;justify-content:space-between;align-items:center}.brief .bh b{font-family:Outfit;font-size:17px}
 .brief .x{border:0;background:none;color:var(--mute);font-size:16px;min-width:36px;min-height:36px}.brief .bl{margin:5px 0;font-size:14px;line-height:1.4}
 .nx{margin:4px 0;font-size:14px;line-height:1.4}
@@ -397,7 +398,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <input type="file" id="impRIn" accept=".json,application/json" hidden>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="small" id="impMsg"></p>
-  <p class="note">Output · versão 23 · 07/12/2026</p>
+  <p class="note">Output · versão 24 · 07/12/2026</p>
 </section>
 </div>
 
@@ -801,7 +802,7 @@ function renderWork(){
   $("wEx").innerHTML=(W.ex.length&&!W.nb&&!W.ex.some(e=>e.sets.some(s=>s.done))?briefHTML():"")+(W.ex.length?W.ex.map((e,ei)=>{
     const prev=lastSets(e.name,W.start)||[],G=liveGoals(e,goalsOf(e,prev)),AP=alignPrev(e,prev),LW=e.sets.reduce((m,x,j)=>!x.warm&&!x.drop?j:m,-1),fin=e.sets.length&&e.sets.every(s=>s.done)&&!e.open;
     return `<div class="ex ${fin?"fin":""}"><div class="exh">${thumb(e.name)}<div class="ttl2" data-tog="${ei}"><h3>${esc(e.name)}</h3>${musTag(e.name)} <span class="small" style="margin:0">⏱ ${dur(e.rest)} · ${e.lo||8}–${e.hi||12} reps</span></div>
-      ${ei<W.ex.length-1?`<button class="mini" data-ss="${ei}" aria-label="Supersérie com o seguinte" style="${e.ss?"color:var(--acc)":""}">⛓</button>`:""}<button class="mini" data-setup="${ei}" aria-label="Afinações da máquina">⚙</button><button class="mini" data-up="${ei}" aria-label="Subir">↑</button><button class="mini" data-rm="${ei}" aria-label="Remover exercício">✕</button></div>
+      ${ei<W.ex.length-1?`<button class="mini" data-ss="${ei}" aria-label="Supersérie com o seguinte" style="${e.ss?"color:var(--acc)":""}">⛓</button>`:""}${e.sets.some(s=>s.done)?"":`<button class="mini" data-alt="${ei}" aria-label="Máquina ocupada: trocar exercício">⇄</button>`}<button class="mini" data-setup="${ei}" aria-label="Afinações da máquina">⚙</button><button class="mini" data-up="${ei}" aria-label="Subir">↑</button><button class="mini" data-rm="${ei}" aria-label="Remover exercício">✕</button></div>
       ${e.ss&&W.ex[ei+1]?`<p class="exnote ssn">⛓ Supersérie com <b>${esc(W.ex[ei+1].name)}</b>: faz uma série de cada, sem descanso entre elas.</p>`:""}<div class="exbody">${(DB.setup||{})[e.name]?`<p class="exnote setup">⚙ ${esc(DB.setup[e.name])}</p>`:""}${e.note?`<p class="exnote">📝 ${esc(e.note)}</p>`:""}${prev.length?(prev.t&&Date.now()-prev.t>42*DAY?`<p class="exnote">⏳ Última vez há ${Math.round((Date.now()-prev.t)/(7*DAY))} semanas: o objetivo está ~10% mais leve. Se sair fácil, sobe na série seguinte.</p>`:""):`<p class="exnote">1.ª vez: escolhe um peso que dê ~${e.lo||8}–${e.hi||12} reps deixando 1–2 em reserva.</p>`}
       <table class="sets"><thead><tr><th>Série</th><th>Anterior</th><th>kg</th><th>Reps</th><th>RPE</th><th></th></tr></thead><tbody>`+
       e.sets.map((s,si)=>{const p=AP[si],g=G[si],isNext=!s.done&&!nextFound;if(isNext)nextFound=true;
@@ -819,6 +820,8 @@ const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?"":
 $("wEx").addEventListener("input",e=>{const i=e.target.dataset.i;if(!i)return;const [a,b]=i.split(":").map(Number);W.ex[a].sets[b][e.target.dataset.f]=e.target.value;saveW()});
 $("wEx").addEventListener("click",e=>{
   if(e.target.closest("[data-brief]")){W.nb=1;saveW();renderWork();return}
+  if(e.target.closest("[data-short]")){shortPick();return}
+  const al=e.target.closest("[data-alt]");if(al){altPick(+al.dataset.alt);return}
   const sp=e.target.closest("[data-ss]");if(sp){const ex=W.ex[+sp.dataset.ss];ex.ss=!ex.ss;saveW();
     const r=W.rid&&DB.routines.find(x=>x.id===W.rid),it=r&&r.items.find(i=>i.name===ex.name);if(it){it.ss=ex.ss;saveR()} // fica guardado na rotina
     toast(ex.ss?"⛓ Supersérie ligada":"Supersérie desligada");renderWork();return}
@@ -978,8 +981,37 @@ function briefHTML(){
   if(news.length)li.push("🆕 1.ª vez: "+news.join(", ")+". Escolhe um peso com 1–2 reps em reserva.");
   li.push("🔥 Aquece com 1–2 séries leves no 1.º exercício (toca no nº da série para a marcar como A).");
   li.push("🎯 Duas primeiras séries com 1–2 reps em reserva; a última até à falha.");
-  return `<div class="brief"><div class="bh"><b>Antes de começar</b><button class="x" data-brief="0" aria-label="Fechar resumo">✕</button></div>${mus?`<p class="small" style="margin:0 0 4px">${mus}</p>`:""}${li.map(x=>`<p class="bl">${esc(x)}</p>`).join("")}</div>`}
+  return `<div class="brief"><div class="bh"><b>Antes de começar</b><button class="x" data-brief="0" aria-label="Fechar resumo">✕</button></div>${mus?`<p class="small" style="margin:0 0 4px">${mus}</p>`:""}${li.map(x=>`<p class="bl">${esc(x)}</p>`).join("")}<div class="bacts"><button class="btn" data-short>⏱ Pouco tempo?</button><span class="small">~${Math.round(estMin())} min previstos</span></div></div>`}
 
+
+/* ================= máquina ocupada / pouco tempo ================= */
+function altPick(ei){const e=W.ex[ei],m=(exInfo(e.name)||{}).m;if(!m){toast("Não sei que músculo é este exercício.");return}
+  const used=new Set(W.ex.map(x=>x.name)),hist=new Set(DB.workouts.flatMap(w=>(w.ex||[]).map(x=>x.name)));
+  const L2=allEx().filter(n=>!used.has(n)&&(exInfo(n)||{}).m===m).map(n=>{const prev=lastSets(n,W.start)||[];let kg=null;
+      if(prev.length){const g=goalsOf({...e,name:n,sets:prev.map(()=>({}))},prev).find((x,i)=>x&&!prev[i].warm&&!prev[i].drop);kg=g?g.kg:null}
+      return {n,kg,h:hist.has(n),t:prev.length?(sortedW().find(w=>w.start<W.start&&(w.ex||[]).some(x=>x.name===n))||{}).start:0}})
+    .sort((a,b)=>(b.h-a.h)||(b.t||0)-(a.t||0)||a.n.localeCompare(b.n,"pt")).slice(0,12);
+  if(!L2.length){toast("Não há alternativas para "+m.toLowerCase()+".");return}
+  info("Máquina ocupada",`<p class="small" style="margin-top:0">Alternativas para <b>${esc(m.toLowerCase())}</b>. As que já fizeste vêm primeiro, com o peso sugerido.</p><div class="pick" id="altL">${L2.map((x,i)=>`<button data-ai="${i}"><span>${esc(x.n)}</span><small>${x.kg?nf(x.kg)+" kg":x.h?"":"nova"}</small></button>`).join("")}</div>`,[["Cancelar",""]]);
+  $("altL").onclick=ev=>{const b=ev.target.closest("[data-ai]");if(!b)return;const x=L2[+b.dataset.ai],ne=newEx(x.n,e.sets.filter(s=>!s.warm&&!s.drop).length,e.rest,e.lo,e.hi,0);ne.ss=e.ss;
+    W.ex[ei]=ne;saveW();closeOv("ovInfo");renderWork();toast(`Trocado por ${x.n}${x.kg?" · "+nf(x.kg)+" kg":""}`)}}
+function setCost(e,s){return s.warm?60:s.drop?40:(e.rest||120)+45}
+function estMin(){return W.ex.reduce((a,e)=>a+e.sets.filter(s=>!s.done).reduce((b,s)=>b+setCost(e,s),0),0)/60}
+function shortPick(){const now=Math.round(estMin());
+  info("Quanto tempo tens?",`<p class="small" style="margin-top:0">Agora estão previstos ~${now} min. Corto primeiro as séries extra e os drops, depois os últimos exercícios (os acessórios). Os principais ficam.</p><div class="pick" id="shL">${[30,40,50,60].filter(v=>v<now).map(v=>`<button data-sh="${v}"><span>${v} minutos</span><small>›</small></button>`).join("")||`<p class="small">Já cabe em pouco tempo.</p>`}</div>`,[["Cancelar",""]]);
+  const el=$("shL");if(el)el.onclick=ev=>{const b=ev.target.closest("[data-sh]");if(!b)return;trimTo(+b.dataset.sh);closeOv("ovInfo")}}
+function trimTo(min){const tgt=min*60,cost=()=>estMin()*60,before=W.ex.length;let guard=200;
+  const work=e=>e.sets.map((s,i)=>[s,i]).filter(([s])=>!s.done&&!s.warm&&!s.drop);
+  // 1) drops
+  for(const e of W.ex){if(cost()<=tgt)break;e.sets=e.sets.filter(s=>s.done||!s.drop)}
+  // 2) aquecimentos extra (fica 1 no 1.º exercício)
+  W.ex.forEach((e,i)=>{if(cost()<=tgt)return;const w=e.sets.filter(s=>s.warm&&!s.done);if(w.length>(i===0?1:0)){let k=w.length-(i===0?1:0);e.sets=e.sets.filter(s=>!(s.warm&&!s.done&&k-->0))}});
+  // 3) séries a mais (mín. 2 por exercício), dos últimos para os primeiros
+  while(cost()>tgt&&guard--){const e=[...W.ex].reverse().find(x=>!x.sets.some(s=>s.done)&&work(x).length>2)||[...W.ex].reverse().find(x=>work(x).length>2);if(!e)break;const [,i]=work(e).pop();e.sets.splice(i,1)}
+  // 4) tira os últimos exercícios ainda não começados (ficam pelo menos 2)
+  while(cost()>tgt&&W.ex.length>2&&guard--){const i=W.ex.map((x,j)=>[x,j]).reverse().find(([x])=>!x.sets.some(s=>s.done));if(!i)break;W.ex.splice(i[1],1)}
+  saveW();renderWork();const ns=W.ex.reduce((a,e)=>a+e.sets.filter(s=>!s.warm).length,0);
+  toast(`Cortado para ~${Math.round(estMin())} min: ${W.ex.length} exercícios, ${ns} séries${before>W.ex.length?` (saíram ${before-W.ex.length})`:""}`)}
 /* ================= rotinas ================= */
 let R=null;const INCS=[0,1,2,2.5,5,10,-2],RANGES=[[6,10],[8,12],[10,12],[10,15],[12,15],[15,20]];
 function renderRoutines(){
@@ -1633,6 +1665,8 @@ if(connected()){
   else document.addEventListener("pointerdown",function once(e){if(e.target.closest("#cloud"))return;document.removeEventListener("pointerdown",once,true);syncNow(false)},true);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&token&&Date.now()<tokenExp-60000)syncNow(false)});
 }
+{const q=new URLSearchParams(location.search),st=q.get("start");if(st!==null){history.replaceState(null,"",location.pathname);
+  if(st==="nadar")openSwim();else{const r=DB.routines.find(x=>x.name.toLowerCase()===st.toLowerCase());if(L.get("cur"))openWork&&openWork();else if(r)startWorkout(r.id)}}}
 if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});
   // versão nova publicada → recarrega sozinho (os dados estão guardados no aparelho)
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}});
