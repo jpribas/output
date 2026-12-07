@@ -312,6 +312,18 @@ input,textarea,select{background:#0d1017;border-color:rgb(255 255 255/.08);color
 .sgo{border-radius:20px;padding:16px;background:rgb(0 0 0/.18);border:1px solid rgb(255 255 255/.14)}.sgo b{font-family:Outfit;font-size:18px}.sgo small{display:block;font-size:12px;opacity:.65;margin:2px 0 10px}
 .sgr{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sgr button{position:relative;z-index:6;border:1px solid rgb(255 255 255/.3);background:transparent;color:#fff;border-radius:999px;padding:9px 14px;font:500 14px Inter,sans-serif}
 .sgr button.on{background:#fff;color:#111;border-color:#fff}
+.bmap{--bmb:#262a33;--bmb2:#2e333e;--bm0:#3a404d;--bm1:#47407a;--bm2:#6650d0;--bm3:#9b80ff;--bm4:#ff8a5c;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:280px;margin:4px auto 6px}
+.bmap.dark{--bmb:rgb(255 255 255/.08);--bmb2:rgb(255 255 255/.1);--bm0:rgb(255 255 255/.16);--bm1:rgb(255 255 255/.32);--bm2:rgb(255 255 255/.55);--bm3:#fff;--bm4:#ffc65c;max-width:300px}
+.bmap>div{display:flex;flex-direction:column;align-items:center;gap:2px}.bmap small{font-size:12px;opacity:.7}.bmf{width:100%;height:auto;display:block}
+.bmm{transition:fill .6s}
+.bleg{--bm0:#3a404d;--bm1:#47407a;--bm2:#6650d0;--bm3:#9b80ff;--bm4:#ff8a5c;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-bottom:10px}.bleg span{display:flex;align-items:center;gap:5px}.bleg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sslide .bleg{color:#fff;opacity:.8}
+.sslide .bmap.dark{--bmb:rgb(255 255 255/.08)}.sslide .bleg i[style*="bm"]{}
+.sslide .bleg{--bm0:rgb(255 255 255/.16);--bm1:rgb(255 255 255/.32);--bm2:rgb(255 255 255/.55);--bm3:#fff;--bm4:#ffc65c}
+.swk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:340px}.swk div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
+.swk i{width:100%;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255/.12);transform:scale(.3);opacity:0;animation:dot .5s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:calc(var(--i)*.08s + .5s)}
+.swk .on i{background:#fff;box-shadow:0 0 18px rgb(255 255 255/.5)}.swk .sw i{background:var(--c3)}.swk span{opacity:.7}
+#wVol.up{color:#2fd08f;font-weight:600}
 @media(prefers-reduced-motion:reduce){.sslide *,.sslide,#story .sbg i{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}.sline path{stroke-dashoffset:0}}
 /* ===== novidades v10 ===== */
 .stat.prs b{font-size:20px}.stat.prs span{font-size:12px}.today{display:block;text-decoration:none;color:inherit}.today .th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.today .th b{font-family:Outfit;font-size:17px}.today .th span{font-size:13px;color:var(--mute)}
@@ -359,7 +371,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <div class="card"><div class="calh"><button id="calP" aria-label="Mês anterior">‹</button><b id="calT"></b><button id="calN" aria-label="Mês seguinte">›</button></div>
     <div class="cal" id="cal"></div>
     <div class="leg"><span><i style="background:var(--acc)"></i>Ginásio</span><span><i style="background:#1aa3a3"></i>Natação</span><span id="calCnt"></span></div></div>
-  <div class="card"><h3 style="margin:0">Séries por músculo</h3><p class="small" style="margin:2px 0 6px">Últimos 7 dias (sem aquecimentos). <span style="color:var(--ink)">|</span> = média das 4 semanas antes · zona verde = 10–20 séries</p><div id="mus"></div></div>
+  <div class="card"><h3 style="margin:0">Séries por músculo</h3><div id="bmap"></div><p class="small" style="margin:2px 0 6px">Últimos 7 dias (sem aquecimentos). <span style="color:var(--ink)">|</span> = média das 4 semanas antes · zona verde = 10–20 séries</p><div id="mus"></div></div>
   <div class="card" id="bwCard"></div>
   <div id="hlist" class="hist"></div>
 </section>
@@ -385,7 +397,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
   <input type="file" id="impRIn" accept=".json,application/json" hidden>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="small" id="impMsg"></p>
-  <p class="note">Output · versão 22 · 07/12/2026</p>
+  <p class="note">Output · versão 23 · 07/12/2026</p>
 </section>
 </div>
 
@@ -400,7 +412,7 @@ textarea{width:100%;font:16px Inter,sans-serif;border:1px solid rgb(255 255 255/
 <div class="full" id="work" role="dialog" aria-modal="true" aria-labelledby="wTitle">
   <div class="whead"><div class="in">
     <button class="btn" id="wMin" aria-label="Minimizar treino">⌄</button>
-    <h2 id="wTitle">Treino<small><span id="wClock">0:00</span> · <span id="wCount">0/0 séries</span></small><div class="prog"><i id="wProg"></i></div></h2>
+    <h2 id="wTitle">Treino<small><span id="wClock">0:00</span> · <span id="wCount">0/0 séries</span><span id="wVol"></span></small><div class="prog"><i id="wProg"></i></div></h2>
     <button class="btn pri" id="wEnd">Terminar</button>
   </div></div>
   <div class="wbody">
@@ -784,7 +796,7 @@ function saveW(){L.set("cur",W)}
 function renderWork(){
   $("wTitle").firstChild.textContent=W.title;
   const tot=W.ex.reduce((a,e)=>a+e.sets.length,0),dn=W.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
-  $("wProg").style.width=(tot?dn/tot*100:0)+"%";$("wCount").textContent=`${dn}/${tot} séries`;
+  $("wProg").style.width=(tot?dn/tot*100:0)+"%";$("wCount").textContent=`${dn}/${tot} séries`;liveVol();
   let nextFound=false;
   $("wEx").innerHTML=(W.ex.length&&!W.nb&&!W.ex.some(e=>e.sets.some(s=>s.done))?briefHTML():"")+(W.ex.length?W.ex.map((e,ei)=>{
     const prev=lastSets(e.name,W.start)||[],G=liveGoals(e,goalsOf(e,prev)),AP=alignPrev(e,prev),LW=e.sets.reduce((m,x,j)=>!x.warm&&!x.drop?j:m,-1),fin=e.sets.length&&e.sets.every(s=>s.done)&&!e.open;
@@ -1340,10 +1352,35 @@ function musicStop(){if(!AUD)return;const {C,M,iv}=AUD;AUD=null;try{M.gain.cance
 function musicPause(p){if(!AUD)return;p?AUD.C.suspend():AUD.C.resume()}
 function sndIcon(){$("sSnd").innerHTML=sndOn()?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>`}
 
+/* ---- mapa do corpo (frente e costas) ---- */
+function bodyMap(c,opt={}){const col=v=>!v?"var(--bm0)":v<6?"var(--bm1)":v<10?"var(--bm2)":v<=20?"var(--bm3)":"var(--bm4)";
+  const g=m=>c[m]||0,sh=(m,el)=>`<g class="bmm" fill="${col(g(m))}"><title>${m}: ${g(m)} séries</title>${el}</g>`,E=(x,y,rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`,M=(x,y,rx,ry)=>E(x,y,rx,ry)+E(120-x,y,rx,ry);
+  const base=`<g fill="var(--bmb)"><circle cx="60" cy="18" r="12"/><rect x="54" y="28" width="12" height="12" rx="4"/><path d="M38 44h44q8 2 8 12l-4 52q-2 14-8 18H42q-6-4-8-18l-4-52q0-10 8-12z"/>${M(26,104,5.5,14)}${M(24,124,4.5,5)}<path d="M41 118h38l2 22-6 82h-8l-4-70h-6l-4 70h-8l-6-82z"/></g>`;
+  const front=`<svg viewBox="0 0 120 232" class="bmf" aria-label="Frente">${base}${sh("Ombros",M(35,52,9,8))}${sh("Peito",M(50,63,10.5,9))}${sh("Bíceps",M(29.5,79,5.5,12))}${sh("Abdominais",`<rect x="50" y="74" width="20" height="40" rx="6"/>`)}${sh("Quadríceps",M(50.5,152,8.5,24))}<g fill="var(--bmb2)">${M(50,203,5.5,16)}</g></svg>`;
+  const back=`<svg viewBox="0 0 120 232" class="bmf" aria-label="Costas">${base}${sh("Trapézio",`<path d="M46 42h28l-6 22h-16z"/>`)}${sh("Ombros",M(35,52,9,8))}${sh("Costas",`<path d="M42 58l13 6v34l-8-4-7-24z"/><path d="M78 58l-13 6v34l8-4 7-24z"/>`)}${sh("Tríceps",M(29.5,79,5.5,12))}${sh("Glúteos",M(51,124,9.5,9.5))}${sh("Posteriores",M(50.5,156,8,20))}${sh("Gémeos",M(50,200,6.5,15))}</svg>`;
+  return `<div class="bmap ${opt.cls||""}"><div>${front}<small>Frente</small></div><div>${back}<small>Costas</small></div></div>${opt.leg===false?"":`<div class="bleg"><span><i style="background:var(--bm0)"></i>0</span><span><i style="background:var(--bm1)"></i>1–5</span><span><i style="background:var(--bm2)"></i>6–9</span><span><i style="background:var(--bm3)"></i>10–20</span><span><i style="background:var(--bm4)"></i>20+</span></div>`}`}
+function musWeek(a,b){const o={};for(const w of DB.workouts){if(w.swim||w.start<a||w.start>=b)continue;for(const e of w.ex||[]){let m=(exInfo(e.name)||{}).m;if(!m)continue;if(m==="Ombro post.")m="Ombros";o[m]=(o[m]||0)+e.sets.filter(s=>s.done!==false&&!s.warm).length}}return o}
+/* ---- resumo de domingo ---- */
+const wkTxt=(a)=>{const e=a+6*DAY;return `${new Date(a).getDate()}${new Date(a).getMonth()!==new Date(e).getMonth()?" "+MES[new Date(a).getMonth()].slice(0,3):""} – ${new Date(e).getDate()} ${MES[new Date(e).getMonth()].slice(0,3)}`};
+function storyWeek(a,b){const S=periodStats(a,b,"m"),P=quick(a-7*DAY,a),sl=[],plan=Math.max(1,DB.routines.length||4),mw=musWeek(a,b);
+  sl.push({p:["#5b7cff","#2fd0a8","#7b5cff"],h:`${fx("Resumo de domingo",0,"div","lab")}<div class="mega" style="font-size:min(16vw,84px)">${ln("A tua semana",1)}</div>${H([wkTxt(a)+".","Três ecrãs, e pronto."],3)}`});
+  const days=Array.from({length:7},(_,i)=>{const t=a+i*DAY;return {l:DIAS1[(i+1)%7],g:S.gym.some(w=>w.start>=t&&w.start<t+DAY),s:S.swims.some(w=>w.start>=t&&w.start<t+DAY)}});
+  sl.push({p:["#00c2a8","#2b6bff","#5b7cff"],h:`${fx("Treinos",0,"div","lab")}<div class="mega">${ln(cnt(S.n)+`<small>/ ${plan}</small>`,1)}</div>${H([S.n>=plan?"Semana completa.":S.n===plan-1?"Faltou um.":"Dá para mais."],2)}${fx(`<div class="swk">${days.map((d,i)=>`<div class="${d.g?"on":d.s?"sw":""}" style="--i:${i}"><i></i><span>${d.l}</span></div>`).join("")}</div>`,3)}${fx(`<span class="chip">${nf(r1(S.vol/1000))} t</span><span class="chip">${S.sets} séries</span>${delta(pct(S.vol,P.vol),"volume vs semana passada")}`,5,"div","meta")}${S.prl.length?fx(`<div class="sprs">${S.prl.slice(0,2).map((x,i)=>`<div style="--i:${i}"><span>${esc(shortEx(x.n))}</span><b>${nf(x.kg)} kg × ${x.reps}</b><small>recorde · antes ${nf(x.pre)} kg</small></div>`).join("")}</div>`,6):""}`});
+  const low=["Peito","Costas","Ombros","Bíceps","Tríceps","Quadríceps","Posteriores"].filter(m=>(mw[m]||0)<10);
+  sl.push({p:["#9b5cff","#5b7cff","#ff4f8b"],h:`${fx("Músculos",0,"div","lab")}${H([low.length?"Ficou a faltar":"Tudo na zona certa.",low.length?low.slice(0,3).map(m=>m.toLowerCase()).join(", ")+".":"10 a 20 séries em tudo."],1)}${fx(bodyMap(mw,{cls:"dark"}),3)}`});
+  const fd=[];for(let t=a;t<Math.min(b,Date.now());t+=DAY){const d=calDay(t);if(d)fd.push(d)}const tg=calS().kcal||3000,hit=fd.filter(d=>d.k>=tg*.95).length,avg=fd.length?Math.round(fd.reduce((x,d)=>x+d.k,0)/fd.length):0;
+  const W=(calS().weights||[]).filter(x=>{const t=new Date(x.d+"T12:00").getTime();return t>=a-7*DAY&&t<b}).sort((x,y)=>x.d<y.d?-1:1),wa=bwAvg(a,b),wp=bwAvg(a-7*DAY,a);
+  sl.push({p:["#2fd08f","#00c2a8","#ffb347"],end:1,h:`${fx("Comida e peso",0,"div","lab")}${fd.length?`<div class="mega">${ln(cnt(hit)+`<small>/ ${fd.length} dias</small>`,1)}</div>${H(["a bater as calorias."],2)}${fx(`<span class="chip">média ${avg.toLocaleString("pt-PT")} kcal</span><span class="chip">meta ${tg.toLocaleString("pt-PT")}</span>`,3,"div","meta")}`:H(["Sem registos na Intake","esta semana."],1)}${wa?fx(`<p>Peso médio <b>${nf(r1(wa))} kg</b>${wp?` (${wa-wp>=0?"+":""}${nf(r1(wa-wp))} kg vs semana passada)`:""}.</p>`,4):""}${fx(`<div class="sgo"><b>Para a próxima semana</b><small style="margin:4px 0 0;font-size:14px;opacity:.85">${[S.n<plan?`fazer os ${plan} treinos`:"repetir os "+plan+" treinos",low.length?"mais séries de "+low[0].toLowerCase():"",fd.length&&hit<fd.length?"bater as calorias todos os dias":""].filter(Boolean).join(" · ")}.</small></div>`,5)}`});
+  return sl}
+/* ---- volume ao vivo no treino ---- */
+function liveVol(){if(!W)return;const el=$("wVol");if(!el)return;const cv=W.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done&&!s.warm).reduce((b,s)=>b+(num(s.kg)||0)*(num(s.reps)||0),0),0);
+  const pw=sortedW().find(x=>x.title===W.title&&!x.swim&&x.start<W.start&&x.id!==W.id),pv=pw?quickVol(pw):0;
+  if(!cv&&!pv){el.textContent="";return}
+  el.className=pv&&cv>pv?"up":"";el.textContent=pv?(cv>pv?` · ${nf(r1(cv/1000))} t · +${Math.round((cv/pv-1)*100)}% vs última`:` · ${nf(r1(cv/1000))} de ${nf(r1(pv/1000))} t`):` · ${nf(r1(cv/1000))} t`}
 /* ---- leitor (tipo stories / vídeo) ---- */
 let SR=null;const SDUR=6500;
 async function openStory(kind,a,b,label,key){musicStart();let ph=[];try{ph=await fAll()}catch(e){}
-  SR={sl:storyFor(kind,a,b,label,ph),i:0,el:0,last:0,paused:false};
+  SR={sl:kind==="w"?storyWeek(a,b):storyFor(kind,a,b,label,ph),i:0,el:0,last:0,paused:false};
   DB.seenRep=DB.seenRep||{};if(key){DB.seenRep[key]=Date.now();if(kind==="y")DB.seenRep["m:"+(new Date(a).getFullYear())+"-12"]=Date.now();save()}
   const st=$("story");st.classList.add("on");document.body.style.overflow="hidden";$("repBan").hidden=true;
   $("sBars").innerHTML=SR.sl.map(()=>"<i><b></b></i>").join("");showSlide(true);SR.last=performance.now();requestAnimationFrame(tick)}
@@ -1383,8 +1420,10 @@ function repList(){const out=[],n=new Date();let y=n.getFullYear(),m=n.getMonth(
   return out}
 function pendingRep(){const n=new Date(),seen=DB.seenRep||{};if(n.getDate()>10)return null;
   const r=repList().filter(x=>x.b<=Date.now()&&x.b>Date.now()-10*DAY&&!seen[x.key]);return r.find(x=>x.kind==="y")||r[0]||null}
-function renderRepBan(){const p=pendingRep(),el=$("repBan");if(!el)return;if(!p){el.hidden=true;return}
-  el.hidden=false;el.innerHTML=`<div class="rbt"><div class="rbk">${p.kind==="y"?"Chegou o teu":"Novo · relatório do mês"}</div><b>${p.kind==="y"?`Wrapped ${p.label}`:`O teu ${p.label} está pronto`}</b></div><span class="rbp"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></span><button class="rbx" aria-label="Dispensar">✕</button>`;
+function pendingWeek(){const n=new Date(),dw=n.getDay(),seen=DB.seenRep||{};let a=null;if(dw===0&&n.getHours()>=17)a=monOf(Date.now());else if(dw===1)a=monOf(Date.now())-7*DAY;if(a==null)return null;
+  const b=a+7*DAY,k="w:"+dayKey(a);if(seen[k]||!hasGym(a,b))return null;return {kind:"w",a,b,label:wkTxt(a),key:k}}
+function renderRepBan(){const p=pendingRep()||pendingWeek(),el=$("repBan");if(!el)return;if(!p){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<div class="rbt"><div class="rbk">${p.kind==="y"?"Chegou o teu":p.kind==="w"?"Resumo de domingo":"Novo · relatório do mês"}</div><b>${p.kind==="y"?`Wrapped ${p.label}`:p.kind==="w"?`A tua semana · ${p.label}`:`O teu ${p.label} está pronto`}</b></div><span class="rbp"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></span><button class="rbx" aria-label="Dispensar">✕</button>`;
   el.onclick=e=>{if(e.target.closest(".rbx")){DB.seenRep=DB.seenRep||{};DB.seenRep[p.key]=Date.now();if(p.kind==="y")DB.seenRep["m:"+p.label+"-12"]=Date.now();save();el.hidden=true;return}openStory(p.kind,p.a,p.b,p.label,p.key)}}
 function renderRepArch(){const L=repList();$("repArch").innerHTML=L.length?L.map((x,i)=>`<button data-ri="${i}"><span>${x.kind==="y"?`Wrapped ${x.label}`:`${cap(x.label)} ${x.y}`}</span><small>${x.kind==="y"?"o ano todo":"relatório"}</small></button>`).join(""):`<p class="empty">O primeiro relatório aparece no dia 1 do próximo mês.</p>`;
   $("repArch").onclick=e=>{const b=e.target.closest("[data-ri]");if(!b)return;const x=L[+b.dataset.ri];closeOv("ovRep");openStory(x.kind,x.a,x.b,x.label,x.key)}}
@@ -1432,6 +1471,7 @@ const MUS=["Peito","Costas","Ombros","Bíceps","Tríceps","Quadríceps","Posteri
 function renderMus(){const now=Date.now(),cnt=(a,b)=>{const o={};for(const w of DB.workouts){if(w.swim||w.start<a||w.start>=b)continue;
     for(const e of w.ex||[]){const m=(exInfo(e.name)||{}).m||"Outros";o[m]=(o[m]||0)+e.sets.filter(s=>!s.warm).length}}return o};
   const cur=cnt(now-7*864e5,now+1),past=cnt(now-35*864e5,now-7*864e5),rows=MUS.filter(m=>cur[m]||past[m]);
+  {const c={...cur};if(c["Ombro post."])c.Ombros=(c.Ombros||0)+c["Ombro post."];$("bmap").innerHTML=bodyMap(c)}
   if(!rows.length){$("mus").innerHTML=`<p class="small">Ainda sem dados.</p>`;return}
   const mx=Math.max(22,...rows.map(m=>Math.max(cur[m]||0,(past[m]||0)/4)))*1.05,P=v=>v/mx*100+"%";
   $("mus").innerHTML=rows.map(m=>{const c=cur[m]||0,a=(past[m]||0)/4;return `<div class="mbar"><span>${m}</span><span class="tr"><s style="left:${P(10)};width:calc(${P(20)} - ${P(10)})"></s><i style="width:${P(c)}"></i>${a?`<u style="left:${P(a)}" title="média ${nf(a)}"></u>`:""}</span><b>${c}</b></div>`}).join("")}
